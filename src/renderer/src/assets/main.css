@@ -1,0 +1,545 @@
+@import 'tailwindcss';
+@import './base.css';
+
+/* ---------- Tipografía ---------- */
+@font-face {
+  font-family: 'Manrope';
+  src: url('./fonts/Manrope-VariableFont_wght.ttf') format('truetype');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- Tokens de diseño (Tailwind v4 + Impeccable Typeset + Emil Kowalski Motion) ---------- */
+@theme {
+  --font-display: 'Outfit', 'Plus Jakarta Sans', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    'Plus Jakarta Sans', 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-mono:
+    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    monospace;
+
+  --color-brand: #1ed760;
+  --color-brand-hover: #25e36a;
+  --color-ink: #f5f8f6;
+  --color-muted: #9fb0a9;
+  --color-surface: #04100d;
+
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-quart: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root {
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-emerald-900: #064e3b;
+  --color-emerald-950: #022c22;
+  --surface-l1: rgba(10, 21, 18, 0.82);
+  --surface-l2: #12221d;
+  --surface-l3: #1b302a;
+  --surface-l4: #233d35;
+  --border-tonal: #1e352e;
+  --border-tonal-strong: #28453c;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --auth-card-bg:
+    radial-gradient(120% 80% at 90% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 55%),
+    linear-gradient(160deg, rgba(17, 36, 29, 0.94) 0%, rgba(8, 19, 15, 0.97) 48%, rgba(5, 14, 11, 0.98) 100%);
+  --auth-input-bg: #0d1b16;
+  --auth-overlay-rgb: 3, 12, 9;
+}
+
+/* ---------- Preferencias Dinámicas de Apariencia (Capa 1 Frontend) ---------- */
+html[data-font='manrope'] {
+  --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-font='system-compact'] {
+  --font-display: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+html[data-accent='violet'] {
+  --color-emerald-50: #f5f3ff;
+  --color-emerald-100: #ede9fe;
+  --color-emerald-200: #ddd6fe;
+  --color-emerald-300: #c4b5fd;
+  --color-emerald-400: #a78bfa;
+  --color-emerald-500: #8b5cf6;
+  --color-emerald-600: #7c3aed;
+  --color-emerald-700: #6d28d9;
+  --color-emerald-800: #5b21b6;
+  --color-emerald-900: #4c1d95;
+  --color-emerald-950: #2e1065;
+  --surface-l1: rgba(15, 11, 28, 0.82);
+  --surface-l2: #18132c;
+  --surface-l3: #231c3d;
+  --surface-l4: #2d244f;
+  --border-tonal: #251e40;
+  --border-tonal-strong: #332957;
+  --color-teal-300: #d8b4fe;
+  --color-teal-400: #c084fc;
+  --color-teal-500: #a855f7;
+  --color-brand: #8b5cf6;
+  --color-brand-hover: #a78bfa;
+  --color-surface: #090614;
+  --auth-card-bg:
+    radial-gradient(120% 80% at 90% 0%, rgba(139, 92, 246, 0.18) 0%, transparent 58%),
+    linear-gradient(160deg, rgba(26, 16, 48, 0.94) 0%, rgba(14, 9, 28, 0.97) 48%, rgba(8, 5, 18, 0.98) 100%);
+  --auth-input-bg: #140d26;
+  --auth-overlay-rgb: 8, 5, 18;
+}
+
+html[data-accent='sky'] {
+  --color-emerald-50: #f0f9ff;
+  --color-emerald-100: #e0f2fe;
+  --color-emerald-200: #bae6fd;
+  --color-emerald-300: #7dd3fc;
+  --color-emerald-400: #38bdf8;
+  --color-emerald-500: #0ea5e9;
+  --color-emerald-600: #0284c7;
+  --color-emerald-700: #0369a1;
+  --color-emerald-800: #075985;
+  --color-emerald-900: #0c4a6e;
+  --color-emerald-950: #082f49;
+  --surface-l1: rgba(10, 18, 30, 0.82);
+  --surface-l2: #121f31;
+  --surface-l3: #1a2c44;
+  --surface-l4: #223856;
+  --border-tonal: #1d3048;
+  --border-tonal-strong: #274060;
+  --color-teal-300: #67e8f9;
+  --color-teal-400: #22d3ee;
+  --color-teal-500: #06b6d4;
+  --color-brand: #0ea5e9;
+  --color-brand-hover: #38bdf8;
+  --color-surface: #040d17;
+  --auth-card-bg:
+    radial-gradient(120% 80% at 90% 0%, rgba(14, 165, 233, 0.18) 0%, transparent 58%),
+    linear-gradient(160deg, rgba(12, 28, 46, 0.94) 0%, rgba(7, 17, 30, 0.97) 48%, rgba(4, 11, 20, 0.98) 100%);
+  --auth-input-bg: #0b1829;
+  --auth-overlay-rgb: 4, 11, 20;
+}
+
+html[data-blur='off'] * {
+  --tw-backdrop-blur: ;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  button,
+  a,
+  [role='button'] {
+    border-color: transparent;
+  }
+
+  button:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--color-emerald-400) 55%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  overflow: hidden;
+  user-select: none;
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
+  letter-spacing: -0.008em;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+/* Los campos de texto sí permiten seleccionar su contenido */
+input,
+textarea {
+  user-select: text;
+}
+
+/* Autofill de Chromium con fondo oscuro coherente con los inputs */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--auth-input-bg) inset;
+  caret-color: var(--color-ink);
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* ---------- Emil Kowalski Micro-Physics & Tactile Controls ---------- */
+.tactile-btn {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.tactile-btn:active {
+  transform: scale(0.97);
+}
+
+.vol-segment-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform;
+  transition:
+    transform 260ms var(--ease-drawer),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+/* ---------- Controles Volumétricos Tonal-Mate Adaptativos al Tema ---------- */
+.vol-track-dark {
+  background-color: var(--surface-l2);
+  border: 1px solid var(--border-tonal);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.vol-track-light {
+  background-color: #f1f5f9;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.vol-well-dark {
+  background-color: var(--surface-l2);
+  border: 1px solid var(--border-tonal);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+.vol-well-dark:focus-within,
+.vol-well-dark:focus {
+  background-color: color-mix(in srgb, var(--surface-l2) 70%, var(--surface-l3));
+  border-color: color-mix(in srgb, var(--color-emerald-400) 45%, var(--border-tonal-strong));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+.vol-well-light {
+  background-color: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.vol-well-light:focus-within,
+.vol-well-light:focus {
+  background-color: #ffffff;
+  border-color: color-mix(in srgb, var(--color-emerald-600) 55%, transparent);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.vol-pill-dark {
+  background-color: var(--surface-l3);
+  border: 1px solid var(--border-tonal-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 2px 5px rgba(0, 0, 0, 0.22);
+}
+
+.vol-pill-dark:hover {
+  background-color: var(--surface-l4);
+  border-color: color-mix(in srgb, var(--border-tonal-strong) 80%, rgba(255, 255, 255, 0.2));
+}
+
+.vol-pill-dark:active {
+  background-color: var(--surface-l2);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.vol-pill-light {
+  background-color: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07);
+}
+
+.vol-pill-light:hover {
+  background-color: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.vol-pill-light:active {
+  background-color: #f1f5f9;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.vol-accent-dark {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-emerald-400) 28%, var(--color-emerald-500)) 0%,
+    var(--color-emerald-500) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--color-emerald-300) 40%, var(--color-emerald-500));
+  color: #020617;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.24);
+}
+
+.vol-accent-dark:hover {
+  filter: brightness(1.06);
+}
+
+.vol-accent-dark:active {
+  filter: brightness(0.96);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.vol-accent-light {
+  background-color: var(--color-emerald-700);
+  border: 1px solid var(--color-emerald-800);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 2px 5px rgba(15, 23, 42, 0.14);
+}
+
+.vol-accent-light:hover {
+  background-color: var(--color-emerald-800);
+}
+
+.vol-accent-light:active {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.vol-soft-accent-dark {
+  background-color: color-mix(in srgb, var(--color-emerald-500) 16%, var(--surface-l2));
+  border: 1px solid color-mix(in srgb, var(--color-emerald-400) 28%, var(--border-tonal));
+  color: var(--color-emerald-300);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.vol-soft-accent-dark:hover {
+  background-color: color-mix(in srgb, var(--color-emerald-500) 22%, var(--surface-l2));
+}
+
+.vol-soft-accent-light {
+  background-color: var(--color-emerald-100);
+  border: 1px solid color-mix(in srgb, var(--color-emerald-500) 30%, transparent);
+  color: var(--color-emerald-800);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.vol-soft-accent-light:hover {
+  filter: brightness(0.98);
+}
+
+.vol-card-dark {
+  background-color: var(--surface-l1);
+  border: 1px solid var(--border-tonal);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28);
+}
+
+.vol-card-light {
+  background-color: rgba(255, 255, 255, 0.85);
+  border: 1px solid #e2e8f0;
+  backdrop-filter: blur(24px);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.vol-modal-dark {
+  background-color: color-mix(in srgb, var(--surface-l2) 94%, #000000);
+  border: 1px solid var(--border-tonal-strong);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.vol-modal-light {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.14);
+}
+
+.vol-danger-dark {
+  background-color: color-mix(in srgb, #f43f5e 16%, var(--surface-l2));
+  border: 1px solid color-mix(in srgb, #fb7185 32%, var(--border-tonal));
+  color: #fda4af;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.vol-danger-dark:hover {
+  background-color: color-mix(in srgb, #f43f5e 24%, var(--surface-l2));
+}
+
+.vol-danger-light {
+  background-color: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.vol-danger-light:hover {
+  background-color: #ffe4e6;
+}
+
+.tabular-data {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1, 'zero' 1;
+}
+
+@keyframes surface-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.surface-enter {
+  animation: surface-enter 240ms var(--ease-out) both;
+}
+
+/* Zona superior que permite arrastrar la ventana */
+.window-drag-region {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40px;
+  z-index: 40;
+  -webkit-app-region: drag;
+}
+
+/* Controles personalizados de la ventana */
+.window-controls {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  height: 40px;
+  -webkit-app-region: no-drag;
+}
+
+/* Botones individuales */
+.window-control-button {
+  display: flex;
+  width: 48px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out);
+  -webkit-app-region: no-drag;
+}
+
+.window-control-button:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.window-close-button:hover {
+  background-color: #e81123;
+}
+
+/* ---------- Scrollbar personalizado minimalista ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+  transition: background-color 150ms var(--ease-out);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(16, 185, 129, 0.55);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---------- Formularios de autenticación ---------- */
+.auth-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.auth-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes auth-form-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-form-enter {
+  animation: auth-form-in 220ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-form-enter,
+  .surface-enter {
+    animation: none;
+  }
+
+  .vol-segment-thumb {
+    transition: none;
+  }
+}
