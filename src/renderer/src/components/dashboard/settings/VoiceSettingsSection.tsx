@@ -1,5 +1,9 @@
 import SettingsSwitch from './SettingsSwitch'
-import type { VoicePreviewStatus } from '@renderer/hooks/useVoicePreview'
+import type {
+  LocalVoiceInstallStatus,
+  LocalVoiceProgressEvent,
+  VoicePreviewStatus
+} from '@renderer/hooks/useVoicePreview'
 import type { AIModelSettings, VoicePipelineMode } from '@renderer/types/aiSettings.types'
 import type { SettingsToneClasses } from './settingsThemeClasses'
 
@@ -11,12 +15,17 @@ interface VoiceSettingsSectionProps {
   voiceVolume: number
   testingVoice: boolean
   voiceStatus?: VoicePreviewStatus
+  localVoiceStatus?: LocalVoiceInstallStatus | null
+  installingVoice?: boolean
+  voiceInstallProgress?: LocalVoiceProgressEvent | null
   onToggleFallback: (next: boolean) => void
   onChangePipeline: (mode: VoicePipelineMode) => void
   onChangeVoiceProfile: (profile: AIModelSettings['voiceProfile']) => void
   onChangeVoiceSpeed: (speed: number) => void
   onChangeVoiceVolume: (volume: number) => void
   onTestVoice: () => void
+  onInstallLocalVoice?: () => void
+  onCancelLocalVoiceInstall?: () => void
   tones: SettingsToneClasses
 }
 
@@ -28,14 +37,35 @@ export default function VoiceSettingsSection({
   voiceVolume,
   testingVoice,
   voiceStatus,
+  localVoiceStatus,
+  installingVoice = false,
+  voiceInstallProgress,
   onToggleFallback,
   onChangePipeline,
   onChangeVoiceProfile,
   onChangeVoiceSpeed,
   onChangeVoiceVolume,
   onTestVoice,
+  onInstallLocalVoice,
+  onCancelLocalVoiceInstall,
   tones
 }: VoiceSettingsSectionProps): React.JSX.Element {
+  const hasSelectedLocalVoice = Boolean(localVoiceStatus?.installedVoices.includes(voiceProfile))
+  const isLocalVoiceFullyReady = Boolean(localVoiceStatus?.ready && hasSelectedLocalVoice)
+  const installButtonLabel = isLocalVoiceFullyReady
+    ? `Kit offline listo (${voiceProfile})`
+    : localVoiceStatus?.hasWhisperBin &&
+        localVoiceStatus?.hasWhisperModel &&
+        localVoiceStatus?.hasPiperBin
+      ? `Descargar voz ${voiceProfile}`
+      : 'Instalar kit offline'
+
+  const progressStageLabels: Record<LocalVoiceProgressEvent['stage'], string> = {
+    'whisper-bin': 'Motor Whisper',
+    'whisper-model': 'Modelo Whisper Small',
+    'piper-bin': 'Motor Piper TTS',
+    'piper-voice': `Voz ${voiceProfile}`
+  }
   return (
     <>
       <div className="flex items-center justify-between gap-4 px-6 py-5">
@@ -84,7 +114,7 @@ export default function VoiceSettingsSection({
                 Cloud API
               </option>
               <option value="gemini-live" className={tones.optionClass}>
-                Gemini Live
+                Gemini Live (Próximamente)
               </option>
             </select>
           </div>
@@ -148,6 +178,109 @@ export default function VoiceSettingsSection({
             />
           </div>
         </div>
+
+        {voicePipelineMode === 'local-cpu-unified' && (
+          <div
+            className={`flex flex-col gap-3 rounded-xl border px-4 py-3.5 ${
+              tones.isLight
+                ? 'border-slate-200 bg-slate-50/70'
+                : 'border-white/[0.08] bg-white/[0.02]'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className={`text-xs font-semibold sm:text-[13px] ${tones.primaryText}`}>
+                  Kit de voz local offline (Whisper.cpp + Piper TTS)
+                </p>
+                <p className={`mt-0.5 truncate font-mono text-[11px] ${tones.subLabel}`}>
+                  {localVoiceStatus?.directory
+                    ? `Carpeta: ${localVoiceStatus.directory}`
+                    : 'Escaneando carpeta de modelos locales...'}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {installingVoice ? (
+                  <button
+                    type="button"
+                    onClick={() => void onCancelLocalVoiceInstall?.()}
+                    className={`tactile-btn cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium ${
+                      tones.isLight
+                        ? 'border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                        : 'border-rose-500/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                    }`}
+                  >
+                    Cancelar
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isLocalVoiceFullyReady}
+                    onClick={() => void onInstallLocalVoice?.()}
+                    className={`tactile-btn rounded-full px-3.5 py-1.5 text-xs font-medium ${
+                      isLocalVoiceFullyReady
+                        ? tones.isLight
+                          ? 'cursor-default border border-emerald-300 bg-emerald-50 text-emerald-700'
+                          : 'cursor-default border border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
+                        : `cursor-pointer ${tones.quietBtn}`
+                    }`}
+                  >
+                    {installButtonLabel}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-[11px] font-medium">
+              {[
+                { label: 'Whisper Bin', ok: Boolean(localVoiceStatus?.hasWhisperBin) },
+                { label: 'Whisper Small', ok: Boolean(localVoiceStatus?.hasWhisperModel) },
+                { label: 'Piper + eSpeak', ok: Boolean(localVoiceStatus?.hasPiperBin) },
+                { label: `Voz ${voiceProfile}`, ok: hasSelectedLocalVoice }
+              ].map((pill) => (
+                <span
+                  key={pill.label}
+                  className={`rounded-full border px-2.5 py-0.5 ${
+                    pill.ok
+                      ? tones.isLight
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                        : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                      : tones.isLight
+                        ? 'border-slate-300 bg-white text-slate-600'
+                        : 'border-white/10 bg-white/[0.04] text-slate-400'
+                  }`}
+                >
+                  {pill.ok ? '✓ ' : '○ '}
+                  {pill.label}
+                </span>
+              ))}
+            </div>
+
+            {installingVoice && voiceInstallProgress && (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className={`truncate font-medium ${tones.subLabel}`}>
+                    {progressStageLabels[voiceInstallProgress.stage]} ·{' '}
+                    {voiceInstallProgress.detail || voiceInstallProgress.status}
+                  </span>
+                  <span className={`font-mono tabular-data font-semibold ${tones.primaryText}`}>
+                    {voiceInstallProgress.progress}%
+                  </span>
+                </div>
+                <div
+                  className={`h-1.5 w-full overflow-hidden rounded-full ${
+                    tones.isLight ? 'bg-slate-200' : 'bg-white/10'
+                  }`}
+                >
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-[width] duration-200"
+                    style={{ width: `${Math.min(100, Math.max(2, voiceInstallProgress.progress))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {voiceStatus && (
           <div

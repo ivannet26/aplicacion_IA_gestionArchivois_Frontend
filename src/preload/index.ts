@@ -1,6 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { LocalAiBridgeAPI, LocalAiDownloadProgressEvent } from './index.d'
+import type {
+  LocalAiBridgeAPI,
+  LocalAiDownloadProgressEvent,
+  LocalVoiceBridgeAPI,
+  LocalVoiceProgressEvent
+} from './index.d'
 
 const api = {}
 
@@ -48,6 +53,26 @@ const localAiBridge: LocalAiBridgeAPI = {
   }
 }
 
+const localVoiceBridge: LocalVoiceBridgeAPI = {
+  getStatus: (directory) => ipcRenderer.invoke('local-voice:get-status', directory),
+  install: (payload) => ipcRenderer.invoke('local-voice:install', payload),
+  cancelInstall: () => ipcRenderer.invoke('local-voice:cancel-install'),
+  transcribe: (payload) => ipcRenderer.invoke('local-voice:transcribe', payload),
+  synthesize: (payload) => ipcRenderer.invoke('local-voice:synthesize', payload),
+  warmup: (payload) => ipcRenderer.invoke('local-voice:warmup', payload),
+  onInstallProgress: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void => {
+      if (payload && typeof payload === 'object') {
+        callback(payload as LocalVoiceProgressEvent)
+      }
+    }
+    ipcRenderer.on('local-voice:progress', listener)
+    return () => {
+      ipcRenderer.removeListener('local-voice:progress', listener)
+    }
+  }
+}
+
 if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('electron', electronAPI)
@@ -55,6 +80,7 @@ if (process.contextIsolated) {
     contextBridge.exposeInMainWorld('windowControls', windowControls)
     contextBridge.exposeInMainWorld('authBridge', authBridge)
     contextBridge.exposeInMainWorld('localAiBridge', localAiBridge)
+    contextBridge.exposeInMainWorld('localVoiceBridge', localVoiceBridge)
   } catch (error) {
     console.error(error)
   }
@@ -69,4 +95,6 @@ if (process.contextIsolated) {
   window.authBridge = authBridge
   // @ts-ignore: Local AI bridge API is declared separately
   window.localAiBridge = localAiBridge
+  // @ts-ignore: Local Voice bridge API is declared separately
+  window.localVoiceBridge = localVoiceBridge
 }

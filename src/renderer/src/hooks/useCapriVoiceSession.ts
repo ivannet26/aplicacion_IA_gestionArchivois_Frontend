@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { runCapriChat } from '@renderer/services/aiInferenceService'
 import {
   DEFAULT_GM_VOICE_GLOSSARY,
-  blobToBase64,
   playBase64Audio,
   speakWithBrowserFallback,
+  splitTextForStreamingSpeech,
   stopActiveAudio,
   stripMarkdownForSpeech,
-  synthesizeSpeechCloud,
-  transcribeAudioCloud
+  synthesizeSpeech,
+  transcribeAudio
 } from '@renderer/services/aiVoiceService'
 import type { AIModelSettings } from '@renderer/types/aiSettings.types'
 import type { AssistantVoiceState } from '@renderer/types/dashboard.types'
@@ -38,6 +38,7 @@ export function useCapriVoiceSession({ aiSettings }: UseCapriVoiceSessionOptions
   const mediaStreamRef = useRef<MediaStream | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
   const mountedRef = useRef(true)
+  const speechRunIdRef = useRef(0)
 
   const isListening = voiceState === 'listening'
   const isSpeaking = voiceState === 'speaking' || isPlayingAudio
@@ -46,10 +47,16 @@ export function useCapriVoiceSession({ aiSettings }: UseCapriVoiceSessionOptions
     mountedRef.current = true
     return () => {
       mountedRef.current = false
+      speechRunIdRef.current += 1
       stopMediaStream()
       stopActiveAudio()
     }
   }, [])
+
+  useEffect(() => {
+    if (aiSettings.voicePipelineMode !== 'local-cpu-unified') return
+    void window.localVoiceBridge?.warmup({ voiceProfile: aiSettings.voiceProfile })
+  }, [aiSettings.voicePipelineMode, aiSettings.voiceProfile])
 
   useEffect(() => {
     if (!isListening) return
@@ -75,45 +82,69 @@ export function useCapriVoiceSession({ aiSettings }: UseCapriVoiceSessionOptions
     }
   }
 
-  async function speakReplyText(text: string): Promise<void> {
-    const cleanText = stripMarkdownForSpeech(text)
-    if (!cleanText) return
+  async function playTtsChunk(audioBase64: string, mimeType: string): Promise<void> {
+    await new Promise<void>((resolvePlay) => {
+      void playBase64Audio(audioBase64, mimeType, aiSettings.voiceSpeed, {
+        volume: aiSettings.voiceVolume ?? 0.8,
+        onEnded: () => resolvePlay(),
+        onError: () => resolvePlay()
+      }).catch(() => resolvePlay())
+    })
+  }
 
+  async function speakReplyText(text: string): Promise<void> {
+    const chunks = splitTextForStreamingSpeech(text)
+    if (chunks.length === 0) return
+
+    const runId = ++speechRunIdRef.current
     setIsPlayingAudio(true)
     setVoiceState('speaking')
 
+    const engineLabel =
+      aiSettings.voicePipelineMode === 'local-cpu-unified' ? 'Piper Local' : 'TTS Cloud'
+
+    let currentChunkIndex = 0
+    let nextPromise = synthesizeSpeech(aiSettings, {
+      text: chunks[0],
+      voiceProfile: aiSettings.voiceProfile
+    })
+
     try {
-      const tts = await synthesizeSpeechCloud({
-        text: cleanText,
-        voiceProfile: aiSettings.voiceProfile,
-        modelId: aiSettings.activeTtsModelId ?? undefined
-      })
-      if (!mountedRef.current) return
-      await playBase64Audio(tts.audioBase64, tts.mimeType, aiSettings.voiceSpeed, {
-        volume: aiSettings.voiceVolume ?? 0.8,
-        onEnded: () => {
-          if (!mountedRef.current) return
-          setIsPlayingAudio(false)
-          setVoiceState('idle')
-        },
-        onError: () => {
-          if (!mountedRef.current) return
-          setIsPlayingAudio(false)
-          setVoiceState('idle')
+      for (let i = 0; i < chunks.length; i += 1) {
+        currentChunkIndex = i
+        const tts = await nextPromise
+        if (!mountedRef.current || speechRunIdRef.current !== runId) return
+
+        if (i + 1 < chunks.length) {
+          nextPromise = synthesizeSpeech(aiSettings, {
+            text: chunks[i + 1],
+            voiceProfile: aiSettings.voiceProfile
+          })
         }
-      })
+
+        await playTtsChunk(tts.audioBase64, tts.mimeType)
+        if (!mountedRef.current || speechRunIdRef.current !== runId) return
+      }
+
+      setIsPlayingAudio(false)
+      setVoiceState('idle')
     } catch (err: unknown) {
-      if (!mountedRef.current) return
+      if (!mountedRef.current || speechRunIdRef.current !== runId) return
       const detail = err instanceof Error ? err.message : String(err)
-      setReplyError(`TTS Cloud ERROR (fallback navegador activo): ${detail}`)
-      speakWithBrowserFallback(cleanText, aiSettings.voiceSpeed, {
-        volume: aiSettings.voiceVolume ?? 0.8,
-        onEnded: () => {
-          if (!mountedRef.current) return
-          setIsPlayingAudio(false)
-          setVoiceState('idle')
+      setReplyError(`${engineLabel} ERROR (fallback navegador activo): ${detail}`)
+      const remainingText = chunks.slice(currentChunkIndex).join(' ')
+      speakWithBrowserFallback(
+        remainingText || stripMarkdownForSpeech(text),
+        aiSettings.voiceSpeed,
+        {
+          volume: aiSettings.voiceVolume ?? 0.8,
+          onEnded: () => {
+            if (!mountedRef.current || speechRunIdRef.current !== runId) return
+            setIsPlayingAudio(false)
+            setVoiceState('idle')
+          }
         }
-      })
+      )
     }
   }
 
@@ -121,6 +152,7 @@ export function useCapriVoiceSession({ aiSettings }: UseCapriVoiceSessionOptions
     const clean = text.trim()
     if (!clean || isSending) return
 
+    speechRunIdRef.current += 1
     stopActiveAudio()
     setIsPlayingAudio(false)
     setReplyError(null)
@@ -177,12 +209,10 @@ export function useCapriVoiceSession({ aiSettings }: UseCapriVoiceSessionOptions
     setVoiceState('speaking')
 
     try {
-      const audioBase64 = await blobToBase64(blob)
-      const stt = await transcribeAudioCloud({
-        audioBase64,
+      const stt = await transcribeAudio(aiSettings, {
+        blob,
         mimeType,
-        glossaryHint: DEFAULT_GM_VOICE_GLOSSARY,
-        modelId: aiSettings.activeSttModelId ?? undefined
+        glossaryHint: DEFAULT_GM_VOICE_GLOSSARY
       })
       if (!mountedRef.current) return
 
@@ -224,6 +254,7 @@ export function useCapriVoiceSession({ aiSettings }: UseCapriVoiceSessionOptions
       return
     }
 
+    speechRunIdRef.current += 1
     stopActiveAudio()
     setIsPlayingAudio(false)
     setListenSeconds(0)
@@ -298,6 +329,7 @@ export function useCapriVoiceSession({ aiSettings }: UseCapriVoiceSessionOptions
 
   function handleToggleReplyAudio(): void {
     if (isPlayingAudio) {
+      speechRunIdRef.current += 1
       stopActiveAudio()
       setIsPlayingAudio(false)
       setVoiceState('idle')

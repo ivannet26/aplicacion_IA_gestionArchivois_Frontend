@@ -87,6 +87,74 @@ export interface LocalAiBridgeAPI {
   onDownloadProgress: (callback: (event: LocalAiDownloadProgressEvent) => void) => () => void
 }
 
+export type LocalVoiceProfileId = 'capri-es' | 'jarvis-es' | 'clara-es'
+
+export interface LocalVoiceInstallStatus {
+  directory: string
+  hasWhisperBin: boolean
+  hasWhisperModel: boolean
+  hasPiperBin: boolean
+  installedVoices: LocalVoiceProfileId[]
+  ready: boolean
+}
+
+export interface LocalVoiceProgressEvent {
+  stage: 'whisper-bin' | 'whisper-model' | 'piper-bin' | 'piper-voice'
+  progress: number
+  downloadedBytes: number
+  totalBytes: number
+  status: 'downloading' | 'extracting' | 'ready' | 'error' | 'cancelled'
+  detail?: string
+}
+
+export interface LocalVoiceActionResult {
+  ok: boolean
+  status?: LocalVoiceInstallStatus
+  message: string
+}
+
+export interface LocalVoiceTranscribeResult {
+  ok: boolean
+  transcript?: string
+  modelId: string
+  latencyMs: number
+  message: string
+}
+
+export interface LocalVoiceSynthesizeResult {
+  ok: boolean
+  audioBase64?: string
+  mimeType?: string
+  modelId: string
+  voiceName: string
+  latencyMs: number
+  message: string
+}
+
+export interface LocalVoiceBridgeAPI {
+  getStatus: (directory?: string) => Promise<LocalVoiceInstallStatus>
+  install: (payload?: {
+    directory?: string
+    voiceProfile?: LocalVoiceProfileId
+  }) => Promise<LocalVoiceActionResult>
+  cancelInstall: () => Promise<LocalVoiceActionResult>
+  transcribe: (payload: {
+    wavBase64: string
+    glossaryHint?: string
+    directory?: string
+  }) => Promise<LocalVoiceTranscribeResult>
+  synthesize: (payload: {
+    text: string
+    voiceProfile?: LocalVoiceProfileId
+    directory?: string
+  }) => Promise<LocalVoiceSynthesizeResult>
+  warmup: (payload?: {
+    directory?: string
+    voiceProfile?: LocalVoiceProfileId
+  }) => Promise<LocalVoiceActionResult>
+  onInstallProgress: (callback: (event: LocalVoiceProgressEvent) => void) => () => void
+}
+
 declare global {
   interface Window {
     electron: ElectronAPI
@@ -94,5 +162,6 @@ declare global {
     windowControls: WindowControlsAPI
     authBridge?: AuthBridgeAPI
     localAiBridge?: LocalAiBridgeAPI
+    localVoiceBridge?: LocalVoiceBridgeAPI
   }
 }

@@ -3,6 +3,7 @@ import { join, resolve } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/favicon.ico?asset'
 import { registerLocalAiHandlers, stopLocalAiProcesses } from './localAiManager'
+import { registerLocalVoiceHandlers, stopLocalVoiceProcesses } from './localVoiceManager'
 
 const PROTOCOL_SCHEME = 'gm-ingenieros'
 
@@ -140,6 +141,7 @@ if (!gotSingleInstanceLock) {
     electronApp.setAppUserModelId('com.gmingenieros.desktop')
     registerCustomProtocol()
     registerLocalAiHandlers(() => mainWindow)
+    registerLocalVoiceHandlers(() => mainWindow)
 
     app.on('browser-window-created', (_, window) => {
       optimizer.watchWindowShortcuts(window)
@@ -155,6 +157,7 @@ if (!gotSingleInstanceLock) {
 
 app.on('before-quit', () => {
   stopLocalAiProcesses()
+  stopLocalVoiceProcesses()
 })
 
 app.on('window-all-closed', () => {

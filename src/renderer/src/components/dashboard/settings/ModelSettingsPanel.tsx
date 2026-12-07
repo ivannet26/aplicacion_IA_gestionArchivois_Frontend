@@ -47,7 +47,7 @@ export default function ModelSettingsPanel({
     onNotify
   })
 
-  const voice = useVoicePreview({ formState, setFormState })
+  const voice = useVoicePreview({ formState, setFormState, modelsStoragePath })
 
   return (
     <div className={`flex flex-col divide-y ${tones.dividerColor}`}>
@@ -157,6 +157,9 @@ export default function ModelSettingsPanel({
         voiceVolume={formState.voiceVolume ?? 0.8}
         testingVoice={voice.testingVoice}
         voiceStatus={voice.voiceStatus}
+        localVoiceStatus={voice.localVoiceStatus}
+        installingVoice={voice.installingVoice}
+        voiceInstallProgress={voice.voiceInstallProgress}
         onToggleFallback={(autoFallbackToLocalOnQuota) =>
           setFormState((prev) => ({ ...prev, autoFallbackToLocalOnQuota }))
         }
@@ -170,6 +173,8 @@ export default function ModelSettingsPanel({
           setFormState((prev) => ({ ...prev, voiceVolume }))
         }}
         onTestVoice={voice.handleTestVoice}
+        onInstallLocalVoice={voice.handleInstallLocalVoice}
+        onCancelLocalVoiceInstall={voice.handleCancelLocalVoiceInstall}
         tones={tones}
       />
     </div>

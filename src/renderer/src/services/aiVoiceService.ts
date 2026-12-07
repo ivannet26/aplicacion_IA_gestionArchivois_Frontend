@@ -1,10 +1,29 @@
 import { apiRequest } from '@renderer/services/apiClient'
+import { loadGeneralSettings } from '@renderer/services/clientSettingsStorage'
 import type {
+  AIModelSettings,
   AiSttRequestDto,
   AiSttResponseDto,
   AiTtsRequestDto,
-  AiTtsResponseDto
+  AiTtsResponseDto,
+  CloudAiProvider
 } from '@renderer/types/aiSettings.types'
+
+export interface UnifiedSttResult {
+  transcript: string
+  provider: CloudAiProvider | 'local-whisper'
+  modelId: string
+  latencyMs: number
+}
+
+export interface UnifiedTtsResult {
+  audioBase64: string
+  mimeType: string
+  provider: CloudAiProvider | 'local-piper'
+  modelId: string
+  voiceName: string
+  latencyMs: number
+}
 
 export const DEFAULT_GM_VOICE_GLOSSARY =
   'GM Ingenieros, Capri, Huancasancos, Chachapoyas, Chagual, Puno, Anexo 11, expediente técnico, metrados, AutoLISP, DWG, partidas estructurales, valorización, memoria descriptiva, cronograma'
@@ -49,11 +68,66 @@ export function stripMarkdownForSpeech(text: string): string {
   return text
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/^\s*#{1,6}\s+/gm, '')
     .replace(/^\s*[-*•]\s+/gm, '')
     .replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1')
+    .replace(/_{1,3}([^_]+)_{1,3}/g, '$1')
+    .replace(/[*`]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+export function splitTextForStreamingSpeech(rawText: string): string[] {
+  const clean = stripMarkdownForSpeech(rawText)
+  if (!clean) return []
+
+  const rawSentences = clean
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+  if (rawSentences.length === 0) return [clean]
+
+  const mergedSentences: string[] = []
+  for (let i = 0; i < rawSentences.length; i += 1) {
+    const current = rawSentences[i]
+    const isTiny = current.length < 24 && i + 1 < rawSentences.length
+    if (isTiny) {
+      const normalized = current.replace(/[.!]+$/, ',')
+      rawSentences[i + 1] = `${normalized} ${rawSentences[i + 1]}`
+      continue
+    }
+    mergedSentences.push(current)
+  }
+
+  if (mergedSentences.length === 0) return [clean]
+
+  const chunks: string[] = []
+  let firstChunk = mergedSentences[0]
+  if (firstChunk.length > 180) {
+    chunks.push(firstChunk)
+  } else {
+    chunks.push(firstChunk)
+  }
+
+  let buffer = ''
+  for (let i = 1; i < mergedSentences.length; i += 1) {
+    const nextSentence = mergedSentences[i]
+    if (!buffer) {
+      buffer = nextSentence
+    } else if (buffer.length + 1 + nextSentence.length <= 240) {
+      buffer = `${buffer} ${nextSentence}`
+    } else {
+      chunks.push(buffer)
+      buffer = nextSentence
+    }
+  }
+  if (buffer) {
+    chunks.push(buffer)
+  }
+
+  return chunks
 }
 
 export function blobToBase64(blob: Blob): Promise<string> {
@@ -70,6 +144,171 @@ export function blobToBase64(blob: Blob): Promise<string> {
     }
     reader.onerror = () => rejectBase64(new Error('Error leyendo el buffer de audio.'))
     reader.readAsDataURL(blob)
+  })
+}
+
+function uint8ArrayToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000
+  let binary = ''
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    const slice = bytes.subarray(offset, offset + chunkSize)
+    binary += String.fromCharCode(...slice)
+  }
+  return btoa(binary)
+}
+
+function writeAscii(view: DataView, offset: number, text: string): void {
+  for (let i = 0; i < text.length; i += 1) {
+    view.setUint8(offset + i, text.charCodeAt(i))
+  }
+}
+
+function encodeAudioBufferToWav16kBase64(buffer: AudioBuffer): string {
+  const sampleRate = 16000
+  const channelData = buffer.getChannelData(0)
+  const numSamples = channelData.length
+  const dataBytes = numSamples * 2
+  const wavBytes = new Uint8Array(44 + dataBytes)
+  const view = new DataView(wavBytes.buffer)
+
+  writeAscii(view, 0, 'RIFF')
+  view.setUint32(4, 36 + dataBytes, true)
+  writeAscii(view, 8, 'WAVE')
+  writeAscii(view, 12, 'fmt ')
+  view.setUint32(16, 16, true)
+  view.setUint16(20, 1, true)
+  view.setUint16(22, 1, true)
+  view.setUint32(24, sampleRate, true)
+  view.setUint32(28, sampleRate * 2, true)
+  view.setUint16(32, 2, true)
+  view.setUint16(34, 16, true)
+  writeAscii(view, 36, 'data')
+  view.setUint32(40, dataBytes, true)
+
+  for (let i = 0; i < numSamples; i += 1) {
+    const clamped = Math.max(-1, Math.min(1, channelData[i]))
+    const int16 = clamped < 0 ? Math.round(clamped * 0x8000) : Math.round(clamped * 0x7fff)
+    view.setInt16(44 + i * 2, int16, true)
+  }
+
+  return uint8ArrayToBase64(wavBytes)
+}
+
+export async function blobToWav16kBase64(blob: Blob): Promise<string> {
+  const AudioCtx =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!AudioCtx || typeof OfflineAudioContext === 'undefined') {
+    throw new Error('Web Audio API (AudioContext/OfflineAudioContext) no está disponible para convertir a WAV 16 kHz.')
+  }
+
+  const arrayBuffer = await blob.arrayBuffer()
+  const decodeCtx = new AudioCtx()
+  try {
+    const decoded = await decodeCtx.decodeAudioData(arrayBuffer.slice(0))
+    const targetSampleRate = 16000
+    const targetLength = Math.max(1, Math.ceil(decoded.duration * targetSampleRate))
+    const offline = new OfflineAudioContext(1, targetLength, targetSampleRate)
+    const source = offline.createBufferSource()
+    source.buffer = decoded
+    source.connect(offline.destination)
+    source.start(0)
+    const rendered = await offline.startRendering()
+    return encodeAudioBufferToWav16kBase64(rendered)
+  } finally {
+    await decodeCtx.close().catch(() => {})
+  }
+}
+
+export async function transcribeAudio(
+  aiSettings: AIModelSettings,
+  payload: {
+    blob: Blob
+    mimeType: string
+    glossaryHint?: string
+    directory?: string
+  }
+): Promise<UnifiedSttResult> {
+  if (aiSettings.voicePipelineMode === 'local-cpu-unified') {
+    const bridge = window.localVoiceBridge
+    if (!bridge) {
+      throw new Error(
+        'Voz Local Offline (window.localVoiceBridge) solo está disponible dentro de la app Electron.'
+      )
+    }
+
+    const wavBase64 = await blobToWav16kBase64(payload.blob)
+    const directory = payload.directory ?? (loadGeneralSettings().modelsStoragePath || undefined)
+    const res = await bridge.transcribe({
+      wavBase64,
+      glossaryHint: payload.glossaryHint,
+      directory
+    })
+
+    if (!res.ok || !res.transcript) {
+      throw new Error(`Whisper Local ERROR (${res.modelId}): ${res.message}`)
+    }
+
+    return {
+      transcript: res.transcript,
+      provider: 'local-whisper',
+      modelId: res.modelId,
+      latencyMs: res.latencyMs
+    }
+  }
+
+  const audioBase64 = await blobToBase64(payload.blob)
+  return transcribeAudioCloud({
+    audioBase64,
+    mimeType: payload.mimeType,
+    glossaryHint: payload.glossaryHint,
+    modelId: aiSettings.activeSttModelId ?? undefined
+  })
+}
+
+export async function synthesizeSpeech(
+  aiSettings: AIModelSettings,
+  payload: {
+    text: string
+    voiceProfile?: AIModelSettings['voiceProfile']
+    directory?: string
+  }
+): Promise<UnifiedTtsResult> {
+  const voiceProfile = payload.voiceProfile ?? aiSettings.voiceProfile
+
+  if (aiSettings.voicePipelineMode === 'local-cpu-unified') {
+    const bridge = window.localVoiceBridge
+    if (!bridge) {
+      throw new Error(
+        'Voz Local Offline (window.localVoiceBridge) solo está disponible dentro de la app Electron.'
+      )
+    }
+
+    const directory = payload.directory ?? (loadGeneralSettings().modelsStoragePath || undefined)
+    const res = await bridge.synthesize({
+      text: payload.text,
+      voiceProfile,
+      directory
+    })
+
+    if (!res.ok || !res.audioBase64) {
+      throw new Error(`Piper Local ERROR (${res.modelId}): ${res.message}`)
+    }
+
+    return {
+      audioBase64: res.audioBase64,
+      mimeType: res.mimeType ?? 'audio/wav',
+      provider: 'local-piper',
+      modelId: res.modelId,
+      voiceName: res.voiceName,
+      latencyMs: res.latencyMs
+    }
+  }
+
+  return synthesizeSpeechCloud({
+    text: payload.text,
+    voiceProfile,
+    modelId: aiSettings.activeTtsModelId ?? undefined
   })
 }
 
