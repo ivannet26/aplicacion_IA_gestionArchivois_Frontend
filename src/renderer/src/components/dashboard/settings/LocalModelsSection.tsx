@@ -7,6 +7,7 @@ interface LocalModelsSectionProps {
   localCatalog: LocalModelCatalogItem[]
   selectedLocalModelId: string
   localBaseUrl: string
+  localContextWindow: number
   quantizeKvCache: boolean
   disableThinkingOnToolCalls: boolean
   effectiveAdminView: boolean
@@ -19,6 +20,7 @@ interface LocalModelsSectionProps {
   onToggleStartModel: (model: LocalModelCatalogItem) => void
   onUpdateModelUrl: (modelId: string, downloadUrl: string) => void
   onChangeLocalBaseUrl: (value: string) => void
+  onChangeLocalContextWindow: (tokens: number) => void
   onTestLocalConnection: () => void
   onToggleQuantizeKvCache: (next: boolean) => void
   onToggleDisableThinking: (next: boolean) => void
@@ -29,6 +31,7 @@ export default function LocalModelsSection({
   localCatalog,
   selectedLocalModelId,
   localBaseUrl,
+  localContextWindow,
   quantizeKvCache,
   disableThinkingOnToolCalls,
   effectiveAdminView,
@@ -41,11 +44,17 @@ export default function LocalModelsSection({
   onToggleStartModel,
   onUpdateModelUrl,
   onChangeLocalBaseUrl,
+  onChangeLocalContextWindow,
   onTestLocalConnection,
   onToggleQuantizeKvCache,
   onToggleDisableThinking,
-  tones
+  tones,
 }: LocalModelsSectionProps): React.JSX.Element {
+
+
+  // logica :v
+
+
   return (
     <div className={`flex flex-col divide-y ${tones.dividerColor}`}>
       {localCatalog.map((model) => {
@@ -187,6 +196,37 @@ export default function LocalModelsSection({
         </button>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
+        <div>
+          <p className={`text-sm font-medium sm:text-[15px] ${tones.primaryText}`}>
+            Ventana de contexto (<span className="font-mono text-xs sm:text-sm">--ctx-size</span>)
+          </p>
+          <p className={`mt-0.5 text-xs sm:text-[13px] ${tones.subLabel}`}>
+            Mayor contexto permite textos más largos pero usa más VRAM
+          </p>
+        </div>
+        <select
+          aria-label="Ventana de contexto local"
+          value={localContextWindow}
+          onChange={(e) => onChangeLocalContextWindow(Number(e.target.value))}
+          className={`rounded-xl px-3.5 py-2 text-xs font-medium focus:outline-none sm:text-sm ${tones.inputSurface}`}
+        >
+          <option value={4096} className={tones.optionClass}>
+            4 096 tokens · Ahorro VRAM
+          </option>
+          <option value={8192} className={tones.optionClass}>
+            8 192 tokens · Recomendado
+          </option>
+          <option value={16384} className={tones.optionClass}>
+            16 384 tokens · Documentos largos
+          </option>
+        </select>
+      </div>
+
+      <div className='flex items-center justify-between gap-4 px-6 py-4'>
+        <h2>Ventana de contexto</h2>
+        <h3>Mayor contexto permite textos mas largos</h3>
+      </div>
       <div className="flex items-center justify-between gap-4 px-6 py-4">
         <div>
           <p className={`text-sm font-medium sm:text-[15px] ${tones.primaryText}`}>

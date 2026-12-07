@@ -16,6 +16,7 @@ import {
   mergeRemoteCloudSettings
 } from '@renderer/services/aiSettingsDefaults'
 import { fetchCloudAiSettings } from '@renderer/services/aiSettingsService'
+import { setRuntimeAiApiEndpoint } from '@renderer/services/apiClient'
 import { updateProfileAvatar } from '@renderer/services/authService'
 import {
   applyAppearanceToDocument,
@@ -201,9 +202,15 @@ export default function PrincipalContent(): React.JSX.Element {
 
   const visiblePendingRequestsCount = canNavigateTo('solicitudes') ? pendingRequestsCount : 0
 
-  const [aiSettings, setAiSettings] = useState<AIModelSettings>(() =>
-    loadAiSettings(DEFAULT_AI_SETTINGS)
-  )
+  const [aiSettings, setAiSettings] = useState<AIModelSettings>(() => {
+    const loaded = loadAiSettings(DEFAULT_AI_SETTINGS)
+    setRuntimeAiApiEndpoint(loaded.apiEndpoint)
+    return loaded
+  })
+
+  useEffect(() => {
+    setRuntimeAiApiEndpoint(aiSettings.apiEndpoint)
+  }, [aiSettings.apiEndpoint])
 
   useEffect(() => {
     const token = session?.access_token

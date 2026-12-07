@@ -156,7 +156,7 @@ export function useCloudAiSettings({
   function handleTestProxy(): void {
     if (testingProxy) return
     setTestingProxy(true)
-    void testCloudProxyConnection()
+    void testCloudProxyConnection(formState.apiEndpoint)
       .then((res) => {
         if (res.verificationStatus) {
           setFormState((prev) => ({

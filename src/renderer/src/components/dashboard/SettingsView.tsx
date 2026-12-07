@@ -285,7 +285,7 @@ export default function SettingsView({
           })}
         </div>
       ) : (
-        <div className={`surface-enter overflow-hidden rounded-2xl border ${surfaceFrame}`}>
+        <div className={`surface-enter overflow-visible rounded-2xl border ${surfaceFrame}`}>
           {activeCategory === 'general' && (
             <GeneralAccountPanel
               theme={theme}

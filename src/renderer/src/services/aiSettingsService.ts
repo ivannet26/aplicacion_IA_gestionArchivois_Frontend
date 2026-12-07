@@ -117,9 +117,12 @@ export async function discoverProviderModels(
   })
 }
 
-export async function testCloudProxyConnection(): Promise<TestCloudProxyResponseDto> {
+export async function testCloudProxyConnection(
+  apiEndpoint?: string
+): Promise<TestCloudProxyResponseDto> {
   return apiRequest<TestCloudProxyResponseDto>('/ai/test-proxy', {
-    method: 'POST'
+    method: 'POST',
+    baseUrlOverride: apiEndpoint
   })
 }
 

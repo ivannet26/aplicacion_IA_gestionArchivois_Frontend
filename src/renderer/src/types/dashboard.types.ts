@@ -46,7 +46,7 @@ export type ThemeMode = 'dark' | 'light'
 
 export type AccentPaletteId = 'emerald' | 'violet' | 'sky'
 
-export type WorkspaceFontId = 'outfit-jakarta' | 'manrope' | 'system-compact'
+export type WorkspaceFontId = 'outfit-jakarta' | 'manrope' | 'system-compact' | 'perandory'
 
 export interface AppearanceSettings {
   theme: ThemeMode

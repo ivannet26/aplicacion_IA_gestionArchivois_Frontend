@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Check, ChevronDown } from 'lucide-react'
 import SettingsSwitch from './SettingsSwitch'
 import type {
   AccentPaletteId,
@@ -17,10 +19,40 @@ const ACCENT_PALETTES: { id: AccentPaletteId; name: string; dotClass: string }[]
   { id: 'sky', name: 'Cian', dotClass: 'bg-[#0ea5e9]' }
 ]
 
-const FONT_PRESETS: { id: WorkspaceFontId; name: string }[] = [
-  { id: 'outfit-jakarta', name: 'Outfit' },
-  { id: 'manrope', name: 'Manrope' },
-  { id: 'system-compact', name: 'Sistema' }
+const FONT_PRESETS: {
+  id: WorkspaceFontId
+  name: string
+  subtitle: string
+  previewStyle: CSSProperties
+}[] = [
+  {
+    id: 'outfit-jakarta',
+    name: 'Outfit',
+    subtitle: 'Geométrica moderna',
+    previewStyle: { fontFamily: "'Outfit', sans-serif" }
+  },
+  {
+    id: 'manrope',
+    name: 'Manrope',
+    subtitle: 'Limpia y técnica',
+    previewStyle: { fontFamily: "'Manrope', sans-serif" }
+  },
+  {
+    id: 'system-compact',
+    name: 'Sistema',
+    subtitle: 'Nativa de Windows',
+    previewStyle: { fontFamily: "'Segoe UI', system-ui, sans-serif" }
+  },
+  {
+    id: 'perandory',
+    name: 'Perandory',
+    subtitle: 'Serif editorial en títulos',
+    previewStyle: {
+      fontFamily: "'Perandory', Georgia, serif",
+      fontWeight: 400,
+      letterSpacing: '0.05em'
+    }
+  }
 ]
 
 export default function AppearanceSettingsPanel({
@@ -29,6 +61,8 @@ export default function AppearanceSettingsPanel({
   onNotify
 }: AppearanceSettingsPanelProps): React.JSX.Element {
   const isLight = appearance.theme === 'light'
+  const [fontMenuOpen, setFontMenuOpen] = useState(false)
+  const fontMenuRef = useRef<HTMLDivElement | null>(null)
 
   const dividerColor = isLight ? 'divide-slate-200' : 'divide-white/[0.07]'
   const primaryText = isLight ? 'text-slate-900' : 'text-slate-100'
@@ -36,10 +70,31 @@ export default function AppearanceSettingsPanel({
   const trackBg = isLight ? 'vol-track-light' : 'vol-track-dark'
   const thumbSurface = isLight ? 'vol-pill-light' : 'vol-pill-dark'
   const themeIndex = isLight ? 1 : 0
-  const fontIndex = Math.max(
-    0,
-    FONT_PRESETS.findIndex((font) => font.id === appearance.fontFamily)
-  )
+  const selectedFont =
+    FONT_PRESETS.find((font) => font.id === appearance.fontFamily) ?? FONT_PRESETS[0]
+
+  useEffect(() => {
+    if (!fontMenuOpen) return
+
+    function handleMouseDown(event: MouseEvent): void {
+      if (fontMenuRef.current && !fontMenuRef.current.contains(event.target as Node)) {
+        setFontMenuOpen(false)
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') {
+        setFontMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleMouseDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [fontMenuOpen])
 
   function segmentTextClass(active: boolean): string {
     if (active) {
@@ -144,31 +199,122 @@ export default function AppearanceSettingsPanel({
           </p>
         </div>
 
-        <div className={`relative grid grid-cols-3 rounded-full p-1 ${trackBg}`}>
-          <span
-            aria-hidden="true"
-            className={`vol-segment-thumb ${thumbSurface}`}
-            style={{
-              width: 'calc((100% - 8px) / 3)',
-              transform: `translate3d(${fontIndex * 100}%, 0, 0)`
-            }}
-          />
-          {FONT_PRESETS.map((font) => {
-            const active = appearance.fontFamily === font.id
-            return (
-              <button
-                key={font.id}
-                type="button"
-                onClick={() => {
-                  onUpdateAppearance({ ...appearance, fontFamily: font.id })
-                  onNotify(`Tipografía "${font.name}" aplicada.`)
-                }}
-                className={`relative z-10 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-[color,transform] duration-200 ease-[var(--ease-out)] active:scale-[0.98] sm:text-sm ${segmentTextClass(active)}`}
+        <div ref={fontMenuRef} className="relative">
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={fontMenuOpen}
+            aria-label="Seleccionar tipografía"
+            onClick={() => setFontMenuOpen((prev) => !prev)}
+            className={`tactile-btn flex min-w-[230px] cursor-pointer items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 text-left transition-[transform,border-color] duration-150 ease-[var(--ease-out)] active:scale-[0.98] ${
+              isLight
+                ? 'vol-well-light border-slate-200/90 text-slate-900 hover:border-slate-300'
+                : 'vol-well-dark border-white/[0.08] text-slate-100 hover:border-white/[0.16]'
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                style={selectedFont.previewStyle}
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm leading-none ${
+                  isLight
+                    ? 'bg-emerald-500/12 text-emerald-700'
+                    : 'bg-emerald-500/15 text-emerald-300'
+                }`}
               >
-                {font.name}
-              </button>
-            )
-          })}
+                Aa
+              </span>
+              <div className="min-w-0">
+                <p className={`truncate text-xs font-semibold sm:text-sm ${primaryText}`}>
+                  {selectedFont.name}
+                </p>
+                <p className={`truncate text-[11px] leading-tight ${subLabel}`}>
+                  {selectedFont.subtitle}
+                </p>
+              </div>
+            </div>
+            <ChevronDown
+              size={15}
+              className={`shrink-0 transition-transform duration-200 ease-[var(--ease-out)] ${subLabel} ${
+                fontMenuOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {fontMenuOpen && (
+            <div
+              role="listbox"
+              aria-label="Opciones de tipografía"
+              className={`surface-enter absolute top-full right-0 z-30 mt-2 w-72 rounded-2xl border p-1.5 backdrop-blur-xl ${
+                isLight
+                  ? 'border-slate-200 bg-white/95 shadow-xl shadow-slate-900/10'
+                  : 'border-[var(--border-tonal-strong)] bg-[var(--surface-l2)]/95 shadow-2xl shadow-black/50'
+              }`}
+            >
+              {FONT_PRESETS.map((font) => {
+                const active = appearance.fontFamily === font.id
+                return (
+                  <button
+                    key={font.id}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => {
+                      onUpdateAppearance({ ...appearance, fontFamily: font.id })
+                      onNotify(`Tipografía "${font.name}" aplicada.`)
+                      setFontMenuOpen(false)
+                    }}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] ${
+                      active
+                        ? isLight
+                          ? 'bg-emerald-500/12 text-slate-950'
+                          : 'bg-emerald-500/15 text-white'
+                        : isLight
+                          ? 'text-slate-700 hover:bg-slate-100/80'
+                          : 'text-slate-300 hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        style={font.previewStyle}
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm leading-none ${
+                          active
+                            ? isLight
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                              : 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
+                            : isLight
+                              ? 'border-slate-200 bg-slate-50 text-slate-700'
+                              : 'border-white/[0.08] bg-white/[0.04] text-slate-200'
+                        }`}
+                      >
+                        Aa
+                      </span>
+                      <div className="min-w-0">
+                        <p
+                          className={`truncate text-xs font-semibold sm:text-[13px] ${
+                            active
+                              ? primaryText
+                              : isLight
+                                ? 'text-slate-800'
+                                : 'text-slate-200'
+                          }`}
+                        >
+                          {font.name}
+                        </p>
+                        <p className={`truncate text-[11px] ${subLabel}`}>{font.subtitle}</p>
+                      </div>
+                    </div>
+
+                    {active && (
+                      <Check
+                        size={15}
+                        className={isLight ? 'shrink-0 text-emerald-600' : 'shrink-0 text-emerald-400'}
+                      />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
       </div>
 

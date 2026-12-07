@@ -122,6 +122,7 @@ export default function ModelSettingsPanel({
           localCatalog={formState.localCatalog}
           selectedLocalModelId={formState.selectedLocalModelId}
           localBaseUrl={formState.localBaseUrl}
+          localContextWindow={formState.localContextWindow}
           quantizeKvCache={formState.quantizeKvCache}
           disableThinkingOnToolCalls={formState.disableThinkingOnToolCalls}
           effectiveAdminView={effectiveAdminView}
@@ -137,6 +138,9 @@ export default function ModelSettingsPanel({
           }
           onChangeLocalBaseUrl={(localBaseUrl) =>
             setFormState((prev) => ({ ...prev, localBaseUrl }))
+          }
+          onChangeLocalContextWindow={(localContextWindow) =>
+            setFormState((prev) => ({ ...prev, localContextWindow }))
           }
           onTestLocalConnection={local.handleTestLocalConnection}
           onToggleQuantizeKvCache={(quantizeKvCache) =>

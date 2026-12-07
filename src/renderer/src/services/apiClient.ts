@@ -1,9 +1,36 @@
 import { supabase } from './supabaseClient'
 import type { BackendErrorPayload } from '@renderer/types/auth'
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000')
+const DEFAULT_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000')
   .trim()
   .replace(/\/+$/, '')
+
+let runtimeAiBaseUrl: string | null = null
+
+export function normalizeApiBaseUrl(rawEndpoint?: string | null): string | null {
+  if (typeof rawEndpoint !== 'string' || rawEndpoint.trim().length === 0) {
+    return null
+  }
+  const trimmed = rawEndpoint.trim().replace(/\/+$/, '')
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null
+    }
+    const cleanPath = parsed.pathname.replace(/\/+$/, '').replace(/\/ai$/i, '')
+    return `${parsed.origin}${cleanPath}`
+  } catch {
+    return null
+  }
+}
+
+export function setRuntimeAiApiEndpoint(rawEndpoint?: string | null): void {
+  runtimeAiBaseUrl = normalizeApiBaseUrl(rawEndpoint)
+}
+
+export function getResolvedAiApiBaseUrl(): string {
+  return runtimeAiBaseUrl ?? DEFAULT_API_BASE_URL
+}
 
 export class BackendApiError extends Error {
   readonly statusCode: number
@@ -32,10 +59,11 @@ export class BackendApiError extends Error {
 interface ApiRequestOptions extends Omit<RequestInit, 'headers'> {
   headers?: Record<string, string>
   accessToken?: string
+  baseUrlOverride?: string
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { accessToken, headers = {}, ...rest } = options
+  const { accessToken, baseUrlOverride, headers = {}, ...rest } = options
 
   let token = accessToken
   if (!token) {
@@ -56,15 +84,21 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     requestHeaders['Authorization'] = `Bearer ${token}`
   }
 
+  const overrideBase = normalizeApiBaseUrl(baseUrlOverride)
+  const baseUrl =
+    overrideBase ?? (path.startsWith('/ai') && runtimeAiBaseUrl ? runtimeAiBaseUrl : DEFAULT_API_BASE_URL)
+  const targetUrl = `${baseUrl}${path}`
+
   let response: Response
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(targetUrl, {
       ...rest,
       headers: requestHeaders
     })
-  } catch {
+  } catch (err: unknown) {
+    const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err)
     throw new BackendApiError(
-      'No se pudo conectar con el servidor de GM Ingenieros (FastAPI). Verifica que el backend esté en ejecución.',
+      `No se pudo conectar con el servidor de GM Ingenieros (${targetUrl}): ${detail}`,
       { statusCode: 0, code: 'network_error' }
     )
   }

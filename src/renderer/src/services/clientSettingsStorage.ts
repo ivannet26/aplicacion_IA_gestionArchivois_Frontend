@@ -55,7 +55,8 @@ export function loadAppearanceSettings(): AppearanceSettings {
   const validFont =
     loaded.fontFamily === 'outfit-jakarta' ||
     loaded.fontFamily === 'manrope' ||
-    loaded.fontFamily === 'system-compact'
+    loaded.fontFamily === 'system-compact' ||
+    loaded.fontFamily === 'perandory'
       ? loaded.fontFamily
       : 'outfit-jakarta'
 

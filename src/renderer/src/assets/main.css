@@ -10,6 +10,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Perandory';
+  src: url('./fonts/peranodory-regular.otf') format('opentype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ---------- Tokens de diseño (Tailwind v4 + Impeccable Typeset + Emil Kowalski Motion) ---------- */
 @theme {
   --font-display: 'Outfit', 'Plus Jakarta Sans', 'Manrope', ui-sans-serif, system-ui, sans-serif;
@@ -68,6 +76,24 @@ html[data-font='manrope'] {
 html[data-font='system-compact'] {
   --font-display: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   --font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+html[data-font='perandory'] {
+  --font-display: 'Perandory', 'Outfit', ui-serif, Georgia, serif;
+}
+
+html[data-font='perandory'] :is(h1, h2, h3, .font-display) {
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0.05em;
+  word-spacing: 0.08em;
+}
+
+html[data-font='perandory'] .tabular-data {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  word-spacing: normal;
 }
 
 html[data-accent='violet'] {
